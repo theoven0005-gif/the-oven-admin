@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { onAuthStateChanged, signOut, signInWithEmailAndPassword, User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, signInWithEmailAndPassword, sendPasswordResetEmail, User } from 'firebase/auth';
 import {
   collection,
   query,
@@ -59,15 +59,22 @@ function useAuth() {
 
 function useOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(300));
     return onSnapshot(
       q,
-      (s) => setOrders(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, 'id'>) }))),
-      (e) => console.error(e)
+      (s) => {
+        setOrders(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, 'id'>) })));
+        setError(null);
+      },
+      (e) => {
+        console.error(e);
+        setError(e?.message || 'Could not load orders.');
+      }
     );
   }, []);
-  return orders;
+  return { orders, error };
 }
 
 export default function App() {
@@ -140,6 +147,8 @@ function Login() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
   const nav = useNavigate();
 
   async function submit(e: FormEvent) {
@@ -163,6 +172,25 @@ function Login() {
     }
   }
 
+  async function forgotPassword() {
+    setErr('');
+    setResetMsg('');
+    const target = email.trim();
+    if (!target) {
+      setErr('Enter your admin email above first, then tap "Forgot password?".');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, target);
+      setResetMsg(`Password reset email sent to ${target}. Check your inbox (and spam folder).`);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not send the reset email.');
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
   return (
     <div className="login-page">
       <div className="login-card">
@@ -183,6 +211,25 @@ function Login() {
             {busy && <Loader2 size={17} className="spin" />}
             {busy ? 'Signing in…' : 'Sign in to Admin'}
           </button>
+          <button
+            type="button"
+            onClick={forgotPassword}
+            disabled={resetBusy}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--teal-dark)',
+              cursor: 'pointer',
+              fontSize: 13,
+              fontWeight: 700,
+              padding: '10px 0 0',
+              width: '100%',
+              textAlign: 'center',
+            }}
+          >
+            {resetBusy ? 'Sending reset email…' : 'Forgot password?'}
+          </button>
+          {resetMsg && <div style={{ color: '#1e7d32', fontSize: 13, marginTop: 8, textAlign: 'center' }}>{resetMsg}</div>}
         </form>
         <small>Use a Firebase Authentication admin account. Do not hard-code credentials.</small>
       </div>
@@ -191,7 +238,7 @@ function Login() {
 }
 
 function Shell({ user }: { user: User }) {
-  const orders = useOrders();
+  const { orders, error } = useOrders();
   const [mobile, setMobile] = useState(false);
   const loc = useLocation();
   const nav = useNavigate();
@@ -281,6 +328,23 @@ function Shell({ user }: { user: User }) {
           </div>
         </header>
         <main>
+          {error && (
+            <div
+              role="alert"
+              style={{
+                background: '#fdecea',
+                border: '1px solid #f5c6c2',
+                color: '#9b1c1c',
+                borderRadius: 10,
+                padding: '12px 16px',
+                marginBottom: 16,
+                fontSize: 14,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Could not load orders.</strong> {error} Check your connection and Firestore rules, then refresh the page.
+            </div>
+          )}
           <Routes>
             <Route path="/" element={<Dashboard orders={orders} />} />
             <Route path="/orders" element={<Orders orders={orders} />} />

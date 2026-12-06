@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
-  ChevronRight, Truck, Store, Utensils, CheckCircle2, Clock3, Eye, ExternalLink, Loader2,
+  ChevronRight, Truck, Store, Utensils, CheckCircle2, Clock3, Loader2,
   MessageSquareText, WalletCards,
 } from 'lucide-react';
 import type { Order, OrderStatus, OrderType } from '../lib/types';
@@ -143,6 +143,7 @@ export function OrderDetail({ orders }: { orders: Order[] }) {
   };
 
   const next = nextStatus(o);
+  const proof = o.paymentScreenshotUrl || o.paymentScreenshotBase64;
 
   return (
     <>
@@ -255,10 +256,15 @@ export function OrderDetail({ orders }: { orders: Order[] }) {
                 <span>{o.paymentBank}</span>
               </div>
             )}
-            {o.paymentScreenshotUrl && (
-              <a className="proof-link" href={o.paymentScreenshotUrl} target="_blank" rel="noreferrer">
-                <Eye size={16} /> View payment screenshot <ExternalLink size={14} />
+            {proof ? (
+              <a href={proof} target="_blank" rel="noreferrer" title="Open full screenshot" style={{ display: 'block', margin: '8px 20px 15px' }}>
+                <img src={proof} alt="Payment screenshot" style={{ width: '100%', borderRadius: 8, display: 'block' }} />
               </a>
+            ) : (
+              <div className="info-line">
+                <b>Payment proof</b>
+                <span>No screenshot attached</span>
+              </div>
             )}
             {o.paymentStatus === 'pending_verification' && (
               <div className="payment-actions">

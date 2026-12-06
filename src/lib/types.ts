@@ -31,6 +31,8 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paymentBank?: string;
   paymentScreenshotUrl?: string;
+  /** Base64 data-URL screenshot (data:image/jpeg;base64,...) — Spark-plan fallback when Firebase Storage is not enabled. */
+  paymentScreenshotBase64?: string;
   address?: string;
   tableNumber?: string;
   items: OrderItem[];

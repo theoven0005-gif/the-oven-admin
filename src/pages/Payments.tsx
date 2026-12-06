@@ -75,12 +75,23 @@ export default function Payments({ orders }: { orders: Order[] }) {
                 {o.paymentBank || 'Bank not specified'} · {money(o.total)} · {fmt(o.createdAt)}
               </small>
             </div>
-            {o.paymentScreenshotUrl ? (
-              <a className="proof-btn" href={o.paymentScreenshotUrl} target="_blank" rel="noreferrer">
+            {o.paymentScreenshotUrl || o.paymentScreenshotBase64 ? (
+              <a
+                className="proof-btn"
+                href={o.paymentScreenshotUrl || o.paymentScreenshotBase64}
+                target="_blank"
+                rel="noreferrer"
+                title="Open full screenshot"
+              >
+                <img
+                  src={o.paymentScreenshotUrl || o.paymentScreenshotBase64}
+                  alt="Payment screenshot"
+                  style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, display: 'block' }}
+                />
                 Screenshot <ExternalLink size={13} />
               </a>
             ) : (
-              <span className="proof-missing">Missing screenshot</span>
+              <span className="proof-missing">No screenshot attached</span>
             )}
             <div className="queue-actions">
               <button
